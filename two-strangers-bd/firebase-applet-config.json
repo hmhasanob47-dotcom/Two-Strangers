@@ -1,12 +1,10 @@
-{
-  "projectId": "stable-concept-m3zd3",
-  "appId": "1:883312638185:web:60586038001893e1785878",
-  "apiKey": "AIzaSyD9Dp7xCSugRP_hkmcyBjUIk48s6SgNddo",
-  "authDomain": "stable-concept-m3zd3.firebaseapp.com",
-  "firestoreDatabaseId": "ai-studio-126860bb-88d4-46ea-a093-08ba431d7518",
-  "storageBucket": "stable-concept-m3zd3.firebasestorage.app",
-  "messagingSenderId": "883312638185",
-  "measurementId": "",
-  "oAuthClientId": "883312638185-vjdplh4g3hlmt52tjg5u05u6pqe75ito.apps.googleusercontent.com",
-  "recaptchaSiteKey": ""
-}
+const firebaseConfig = {
+  apiKey: "AIzaSyBJt3NwOAqhBPuvF3DD3Y98oT9ToHmBcQ8",
+  authDomain: "baazee.firebaseapp.com",
+  databaseURL: "https://baazee-default-rtdb.firebaseio.com",
+  projectId: "baazee",
+  storageBucket: "baazee.firebasestorage.app",
+  messagingSenderId: "438626011745",
+  appId: "1:438626011745:web:522e397b2c7ad63580f820",
+  measurementId: "G-0MNLEEKH22"
+};
