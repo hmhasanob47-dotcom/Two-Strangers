@@ -1,0 +1,380 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ---------- Shared Primitives ----------
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isEmailVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isStr(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isValidEmail(email) {
+      return email is string && email.size() >= 5 && email.size() <= 160 && email.matches('^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$');
+    }
+
+    // ---------- Entity Validation Blueprints ----------
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll(['uid', 'displayName', 'country', 'language', 'avatarInitial', 'online', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'country', 'language', 'avatarInitial', 'online', 'createdAt', 'updatedAt'])
+        && data.uid == userId
+        && isValidId(data.uid)
+        && isStr(data.displayName, 1, 60)
+        && isStr(data.country, 2, 60)
+        && (data.language == 'en' || data.language == 'bn')
+        && isStr(data.avatarInitial, 1, 2)
+        && data.online is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidUserPrivateInfo(data, userId) {
+      return data.keys().hasAll(['uid', 'email', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'email', 'createdAt', 'updatedAt'])
+        && data.uid == userId
+        && isValidId(data.uid)
+        && isValidEmail(data.email)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidFriendRecord(data, userId, friendId) {
+      return data.keys().hasAll(['ownerId', 'friendUid', 'friendName', 'friendCountry', 'note', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'friendUid', 'friendName', 'friendCountry', 'note', 'createdAt', 'updatedAt'])
+        && data.ownerId == userId
+        && data.friendUid == friendId
+        && isValidId(data.ownerId)
+        && isValidId(data.friendUid)
+        && isStr(data.friendName, 1, 60)
+        && isStr(data.friendCountry, 2, 60)
+        && isStr(data.note, 0, 200)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidMatchQueueEntry(data, userId) {
+      return data.keys().hasAll(['uid', 'displayName', 'country', 'regionPreference', 'status', 'matchedRoomId', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'country', 'regionPreference', 'status', 'matchedRoomId', 'createdAt', 'updatedAt'])
+        && data.uid == userId
+        && isValidId(data.uid)
+        && isStr(data.displayName, 1, 60)
+        && isStr(data.country, 2, 60)
+        && (data.regionPreference == 'any' || data.regionPreference == 'bd' || data.regionPreference == 'global')
+        && (data.status == 'waiting' || data.status == 'matched')
+        && isStr(data.matchedRoomId, 0, 128)
+        && (data.status == 'waiting' ? data.matchedRoomId == '' : isValidId(data.matchedRoomId))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidChatRoom(data, roomId) {
+      return data.keys().hasAll(['roomId', 'participantA', 'participantB', 'nameA', 'nameB', 'countryA', 'countryB', 'status', 'lastMessagePreview', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['roomId', 'participantA', 'participantB', 'nameA', 'nameB', 'countryA', 'countryB', 'status', 'lastMessagePreview', 'createdAt', 'updatedAt'])
+        && data.roomId == roomId
+        && isValidId(data.roomId)
+        && isValidId(data.participantA)
+        && isValidId(data.participantB)
+        && data.participantA != data.participantB
+        && isStr(data.nameA, 1, 60)
+        && isStr(data.nameB, 1, 60)
+        && isStr(data.countryA, 2, 60)
+        && isStr(data.countryB, 2, 60)
+        && (data.status == 'active' || data.status == 'closed' || data.status == 'reported')
+        && isStr(data.lastMessagePreview, 0, 160)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidChatMessage(data, roomId) {
+      return data.keys().hasAll(['roomId', 'senderId', 'senderCountry', 'text', 'createdAt'])
+        && data.keys().hasOnly(['roomId', 'senderId', 'senderCountry', 'text', 'createdAt'])
+        && data.roomId == roomId
+        && isValidId(data.roomId)
+        && isValidId(data.senderId)
+        && isStr(data.senderCountry, 2, 60)
+        && isStr(data.text, 1, 1000)
+        && data.createdAt is timestamp;
+    }
+
+    function isValidSafetyReport(data) {
+      return data.keys().hasAll(['reporterId', 'roomId', 'reason', 'details', 'createdAt'])
+        && data.keys().hasOnly(['reporterId', 'roomId', 'reason', 'details', 'createdAt'])
+        && isValidId(data.reporterId)
+        && isValidId(data.roomId)
+        && (data.reason == 'harassment' || data.reason == 'spam' || data.reason == 'inappropriate' || data.reason == 'underage' || data.reason == 'other')
+        && isStr(data.details, 0, 500)
+        && data.createdAt is timestamp;
+    }
+
+    function isValidFeedbackEntry(data) {
+      return data.keys().hasAll(['userId', 'category', 'message', 'rating', 'createdAt'])
+        && data.keys().hasOnly(['userId', 'category', 'message', 'rating', 'createdAt'])
+        && isValidId(data.userId)
+        && (data.category == 'bug' || data.category == 'feature' || data.category == 'safety' || data.category == 'general')
+        && isStr(data.message, 5, 1000)
+        && data.rating is int
+        && data.rating >= 1
+        && data.rating <= 5
+        && data.createdAt is timestamp;
+    }
+
+    // ---------- Relational Helpers ----------
+    function isRoomParticipantData(roomData) {
+      return isSignedIn() && (roomData.participantA == request.auth.uid || roomData.participantB == request.auth.uid);
+    }
+
+    function isRoomParticipant(roomId) {
+      return isSignedIn()
+        && exists(/databases/$(database)/documents/chatRooms/$(roomId))
+        && isRoomParticipantData(get(/databases/$(database)/documents/chatRooms/$(roomId)).data);
+    }
+
+    function isRoomActiveAndParticipant(roomId) {
+      return isSignedIn()
+        && exists(/databases/$(database)/documents/chatRooms/$(roomId))
+        && isRoomParticipantData(get(/databases/$(database)/documents/chatRooms/$(roomId)).data)
+        && get(/databases/$(database)/documents/chatRooms/$(roomId)).data.status == 'active';
+    }
+
+    function isValidAtomicMatch(roomId, targetUserId) {
+      return existsAfter(/databases/$(database)/documents/chatRooms/$(roomId))
+        && getAfter(/databases/$(database)/documents/chatRooms/$(roomId)).data.status == 'active'
+        && (getAfter(/databases/$(database)/documents/chatRooms/$(roomId)).data.participantA == request.auth.uid
+          || getAfter(/databases/$(database)/documents/chatRooms/$(roomId)).data.participantB == request.auth.uid)
+        && (getAfter(/databases/$(database)/documents/chatRooms/$(roomId)).data.participantA == targetUserId
+          || getAfter(/databases/$(database)/documents/chatRooms/$(roomId)).data.participantB == targetUserId);
+    }
+
+    // ---------- Collection Rules ----------
+
+    // 1. Public user profiles (strictly non-PII)
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if isSignedIn() && resource.data.uid == request.auth.uid;
+
+      allow create: if isEmailVerified()
+        && isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isEmailVerified()
+        && isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'country', 'language', 'avatarInitial', 'online', 'updatedAt']);
+
+      allow delete: if false;
+
+      // 1a. Isolated Private PII (owner only)
+      match /private/{docId} {
+        allow get: if isValidId(userId) && isValidId(docId) && isOwner(userId);
+        allow list: if isOwner(userId) && resource.data.uid == request.auth.uid;
+
+        allow create: if isEmailVerified()
+          && isValidId(userId)
+          && isValidId(docId)
+          && isOwner(userId)
+          && isValidUserPrivateInfo(incoming(), userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+
+        allow update: if isEmailVerified()
+          && isValidId(userId)
+          && isValidId(docId)
+          && isOwner(userId)
+          && isValidUserPrivateInfo(incoming(), userId)
+          && incoming().uid == existing().uid
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['email', 'updatedAt']);
+
+        allow delete: if false;
+      }
+
+      // 1b. Saved friends subcollection (owner only)
+      match /friends/{friendId} {
+        allow get: if isValidId(userId) && isValidId(friendId) && isOwner(userId);
+        allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+
+        allow create: if isEmailVerified()
+          && isValidId(userId)
+          && isValidId(friendId)
+          && isOwner(userId)
+          && isValidFriendRecord(incoming(), userId, friendId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+
+        allow update: if isEmailVerified()
+          && isValidId(userId)
+          && isValidId(friendId)
+          && isOwner(userId)
+          && isValidFriendRecord(incoming(), userId, friendId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().friendUid == existing().friendUid
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['friendName', 'friendCountry', 'note', 'updatedAt']);
+
+        allow delete: if isEmailVerified()
+          && isValidId(userId)
+          && isValidId(friendId)
+          && isOwner(userId);
+      }
+    }
+
+    // 2. Matchmaking queue
+    match /matchQueue/{userId} {
+      allow get: if isValidId(userId) && isSignedIn() && (userId == request.auth.uid || resource.data.status == 'waiting');
+      allow list: if isSignedIn() && (resource.data.status == 'waiting' || resource.data.uid == request.auth.uid);
+
+      allow create: if isEmailVerified()
+        && isValidId(userId)
+        && isOwner(userId)
+        && isValidMatchQueueEntry(incoming(), userId)
+        && incoming().status == 'waiting'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isEmailVerified()
+        && isValidId(userId)
+        && isValidMatchQueueEntry(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Tier 1: Owner updates preferences or resets queue entry
+          (isOwner(userId) && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'country', 'regionPreference', 'status', 'matchedRoomId', 'updatedAt'])) ||
+          // Tier 2: Partner atomically pairs a waiting entry into a newly created active room containing both users
+          (existing().status == 'waiting'
+            && incoming().status == 'matched'
+            && userId != request.auth.uid
+            && isValidId(incoming().matchedRoomId)
+            && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'matchedRoomId', 'updatedAt'])
+            && isValidAtomicMatch(incoming().matchedRoomId, userId))
+        );
+
+      allow delete: if isEmailVerified() && isValidId(userId) && isOwner(userId);
+    }
+
+    // 3. Temporary 1-on-1 Chat Rooms
+    match /chatRooms/{roomId} {
+      allow get: if isValidId(roomId) && isRoomParticipantData(resource.data);
+      allow list: if isSignedIn() && (resource.data.participantA == request.auth.uid || resource.data.participantB == request.auth.uid);
+
+      allow create: if isEmailVerified()
+        && isValidId(roomId)
+        && isValidChatRoom(incoming(), roomId)
+        && isRoomParticipantData(incoming())
+        && incoming().status == 'active'
+        && incoming().lastMessagePreview == ''
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      // Terminal state locking: once closed or reported, no further updates allowed
+      allow update: if isEmailVerified()
+        && isValidId(roomId)
+        && isRoomParticipantData(existing())
+        && existing().status == 'active'
+        && isValidChatRoom(incoming(), roomId)
+        && incoming().roomId == existing().roomId
+        && incoming().participantA == existing().participantA
+        && incoming().participantB == existing().participantB
+        && incoming().nameA == existing().nameA
+        && incoming().nameB == existing().nameB
+        && incoming().countryA == existing().countryA
+        && incoming().countryB == existing().countryB
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Action: Update last message preview
+          (incoming().status == 'active' && incoming().diff(existing()).affectedKeys().hasOnly(['lastMessagePreview', 'updatedAt'])) ||
+          // Action: Close chat room
+          (incoming().status == 'closed' && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])) ||
+          // Action: Flag room as reported
+          (incoming().status == 'reported' && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']))
+        );
+
+      allow delete: if false;
+
+      // 3a. Messages subcollection (Master Gate checks parent room membership)
+      match /messages/{messageId} {
+        allow get: if isValidId(roomId) && isValidId(messageId) && isRoomParticipant(roomId);
+        allow list: if isSignedIn() && isRoomParticipant(roomId);
+
+        allow create: if isEmailVerified()
+          && isValidId(roomId)
+          && isValidId(messageId)
+          && isValidChatMessage(incoming(), roomId)
+          && incoming().senderId == request.auth.uid
+          && isRoomActiveAndParticipant(roomId)
+          && incoming().createdAt == request.time;
+
+        allow update: if false;
+        allow delete: if false;
+      }
+    }
+
+    // 4. Safety Reports (append-only, participant must belong to roomId)
+    match /reports/{reportId} {
+      allow get: if isValidId(reportId) && isSignedIn() && resource.data.reporterId == request.auth.uid;
+      allow list: if isSignedIn() && resource.data.reporterId == request.auth.uid;
+
+      allow create: if isEmailVerified()
+        && isValidId(reportId)
+        && isValidSafetyReport(incoming())
+        && incoming().reporterId == request.auth.uid
+        && isRoomParticipant(incoming().roomId)
+        && incoming().createdAt == request.time;
+
+      allow update: if false;
+      allow delete: if false;
+    }
+
+    // 5. User Feedback (append-only, owner readable)
+    match /feedback/{feedbackId} {
+      allow get: if isValidId(feedbackId) && isSignedIn() && resource.data.userId == request.auth.uid;
+      allow list: if isSignedIn() && resource.data.userId == request.auth.uid;
+
+      allow create: if isEmailVerified()
+        && isValidId(feedbackId)
+        && isValidFeedbackEntry(incoming())
+        && incoming().userId == request.auth.uid
+        && incoming().createdAt == request.time;
+
+      allow update: if false;
+      allow delete: if false;
+    }
+  }
+}

@@ -1,0 +1,100 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --color-sage-canvas: #eef5f1;
+  --color-sage-dot: #cfe2d7;
+  --color-forest-ink: #10231b;
+  --color-forest-muted: #4b6358;
+  --color-emerald-brand: #00845f;
+  --color-emerald-deep: #006a4e;
+  --color-emerald-soft: #e0efe7;
+  --color-night-canvas: #0b1410;
+  --color-night-surface: #12201a;
+  --color-night-elevated: #172821;
+  --color-night-dot: #1b2f26;
+  --color-night-ink: #e8f3ed;
+  --color-night-muted: #98b0a4;
+  --font-sans: "Plus Jakarta Sans", "Hind Siliguri", system-ui, -apple-system, sans-serif;
+  --font-bn: "Hind Siliguri", "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    background-color: #eef5f1;
+    color: #10231b;
+  }
+
+  html.dark {
+    background-color: #0b1410;
+    color: #e8f3ed;
+  }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    font-family: var(--font-sans);
+    background-color: #eef5f1;
+    background-image: radial-gradient(#cfe2d7 1.1px, transparent 1.1px);
+    background-size: 22px 22px;
+    color: #10231b;
+    -webkit-font-smoothing: antialiased;
+    overflow-x: hidden;
+  }
+
+  html.dark body {
+    background-color: #0b1410;
+    background-image: radial-gradient(#1b2f26 1.1px, transparent 1.1px);
+    background-size: 22px 22px;
+    color: #e8f3ed;
+  }
+
+  h1, h2, h3 {
+    text-wrap: balance;
+  }
+
+  button:not(:disabled), a[href] {
+    cursor: pointer;
+  }
+}
+
+.ts-primary-btn {
+  background-image: linear-gradient(135deg, #00845f 0%, #006a4e 100%);
+  color: #ffffff;
+  transition: transform 160ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 160ms cubic-bezier(0.16, 1, 0.3, 1), filter 160ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.ts-primary-btn:hover:not(:disabled) {
+  filter: brightness(1.05);
+  box-shadow: 0 10px 26px -10px rgba(0, 106, 78, 0.55);
+}
+
+.ts-primary-btn:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+@keyframes ts-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-ts-fade-up {
+  animation: ts-fade-up 240ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-ts-fade-up {
+    animation: none;
+  }
+  * {
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+  }
+}

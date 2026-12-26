@@ -1,0 +1,6 @@
+{
+  "name": "Two Strangers BD",
+  "description": "Talk to a random stranger instantly in a clean, text-only Bangladesh-inspired chat experience with Firebase Authentication and Firestore persistence.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

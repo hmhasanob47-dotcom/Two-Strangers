@@ -1,0 +1,406 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "User Profile",
+      "description": "Public non-PII profile information for a registered Two Strangers user.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the user."
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60,
+          "description": "Public nickname shown to matched friends."
+        },
+        "country": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 60,
+          "description": "Selected region or country label."
+        },
+        "language": {
+          "type": "string",
+          "enum": ["en", "bn"],
+          "description": "Preferred interface language."
+        },
+        "avatarInitial": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2,
+          "description": "Single monogram character for avatar display."
+        },
+        "online": {
+          "type": "boolean",
+          "description": "Whether the user is currently active."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of account creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last profile update."
+        }
+      },
+      "required": ["uid", "displayName", "country", "language", "avatarInitial", "online", "createdAt", "updatedAt"]
+    },
+    "UserPrivateInfo": {
+      "title": "User Private Info",
+      "description": "Isolated PII document storing the authenticated user's email address.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Owner Firebase Auth UID."
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 160,
+          "description": "Verified account email address."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Creation server timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Last update server timestamp."
+        }
+      },
+      "required": ["uid", "email", "createdAt", "updatedAt"]
+    },
+    "FriendRecord": {
+      "title": "Friend Record",
+      "description": "A saved friend entry inside a user's private friends subcollection.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Owner UID."
+        },
+        "friendUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Friend user UID or generated handle ID."
+        },
+        "friendName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60,
+          "description": "Saved display name for the friend."
+        },
+        "friendCountry": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 60,
+          "description": "Friend's country or region."
+        },
+        "note": {
+          "type": "string",
+          "maxLength": 200,
+          "description": "Optional personal note about where you met."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when friend was saved."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when friend record was updated."
+        }
+      },
+      "required": ["ownerId", "friendUid", "friendName", "friendCountry", "note", "createdAt", "updatedAt"]
+    },
+    "MatchQueueEntry": {
+      "title": "Match Queue Entry",
+      "description": "Represents an authenticated user waiting to be paired in a random chat.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Queued user UID."
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60,
+          "description": "Anonymous handle shown upon match."
+        },
+        "country": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 60,
+          "description": "User's selected country."
+        },
+        "regionPreference": {
+          "type": "string",
+          "enum": ["any", "bd", "global"],
+          "description": "Matchmaking geography preference."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["waiting", "matched"],
+          "description": "Queue status."
+        },
+        "matchedRoomId": {
+          "type": "string",
+          "maxLength": 128,
+          "description": "ID of assigned chat room when matched."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Queue entry creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Queue entry update timestamp."
+        }
+      },
+      "required": ["uid", "displayName", "country", "regionPreference", "status", "matchedRoomId", "createdAt", "updatedAt"]
+    },
+    "ChatRoom": {
+      "title": "Chat Room",
+      "description": "A temporary 1-on-1 stranger conversation room.",
+      "type": "object",
+      "properties": {
+        "roomId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Unique chat room identifier."
+        },
+        "participantA": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "First participant UID."
+        },
+        "participantB": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Second participant UID."
+        },
+        "nameA": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60,
+          "description": "Participant A display name."
+        },
+        "nameB": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60,
+          "description": "Participant B display name."
+        },
+        "countryA": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 60,
+          "description": "Participant A region."
+        },
+        "countryB": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 60,
+          "description": "Participant B region."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["active", "closed", "reported"],
+          "description": "Room lifecycle state."
+        },
+        "lastMessagePreview": {
+          "type": "string",
+          "maxLength": 160,
+          "description": "Short preview of the latest message."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of room creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last update."
+        }
+      },
+      "required": ["roomId", "participantA", "participantB", "nameA", "nameB", "countryA", "countryB", "status", "lastMessagePreview", "createdAt", "updatedAt"]
+    },
+    "ChatMessage": {
+      "title": "Chat Message",
+      "description": "A text-only message inside an active chat room.",
+      "type": "object",
+      "properties": {
+        "roomId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Parent chat room ID."
+        },
+        "senderId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID of message sender."
+        },
+        "senderCountry": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 60,
+          "description": "Country label of sender."
+        },
+        "text": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1000,
+          "description": "Message body text."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when message was sent."
+        }
+      },
+      "required": ["roomId", "senderId", "senderCountry", "text", "createdAt"]
+    },
+    "SafetyReport": {
+      "title": "Safety Report",
+      "description": "Safety review report submitted by a chat participant.",
+      "type": "object",
+      "properties": {
+        "reporterId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID of the user filing the report."
+        },
+        "roomId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Chat room ID being reported."
+        },
+        "reason": {
+          "type": "string",
+          "enum": ["harassment", "spam", "inappropriate", "underage", "other"],
+          "description": "Primary violation reason."
+        },
+        "details": {
+          "type": "string",
+          "maxLength": 500,
+          "description": "Additional context supplied by reporter."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of report submission."
+        }
+      },
+      "required": ["reporterId", "roomId", "reason", "details", "createdAt"]
+    },
+    "FeedbackEntry": {
+      "title": "Feedback Entry",
+      "description": "User feedback submission for improving Two Strangers.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID of user submitting feedback."
+        },
+        "category": {
+          "type": "string",
+          "enum": ["bug", "feature", "safety", "general"],
+          "description": "Feedback category."
+        },
+        "message": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 1000,
+          "description": "Feedback message text."
+        },
+        "rating": {
+          "type": "number",
+          "description": "User satisfaction rating from 1 to 5."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of submission."
+        }
+      },
+      "required": ["userId", "category", "message", "rating", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Public non-PII profile documents for signed-in users."
+    },
+    "/users/{userId}/private/{docId}": {
+      "schema": { "$ref": "#/entities/UserPrivateInfo" },
+      "description": "Private PII documents (email) restricted strictly to the account owner."
+    },
+    "/users/{userId}/friends/{friendId}": {
+      "schema": { "$ref": "#/entities/FriendRecord" },
+      "description": "User-owned saved friends list."
+    },
+    "/matchQueue/{userId}": {
+      "schema": { "$ref": "#/entities/MatchQueueEntry" },
+      "description": "Live matchmaking queue entries for pairing two waiting users."
+    },
+    "/chatRooms/{roomId}": {
+      "schema": { "$ref": "#/entities/ChatRoom" },
+      "description": "Temporary 1-on-1 chat rooms accessible strictly to the two participants."
+    },
+    "/chatRooms/{roomId}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/ChatMessage" },
+      "description": "Messages belonging to an active chat room, gated by parent room membership."
+    },
+    "/reports/{reportId}": {
+      "schema": { "$ref": "#/entities/SafetyReport" },
+      "description": "Safety reports filed by participants for moderation review."
+    },
+    "/feedback/{feedbackId}": {
+      "schema": { "$ref": "#/entities/FeedbackEntry" },
+      "description": "Product feedback submitted by authenticated users."
+    }
+  }
+}
